@@ -295,10 +295,11 @@
             <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
         </svg>
     </div>
-    <!-- Hidden YouTube Player Container -->
-    <div id="youtube-player" style="display: none;"></div>
-    <!-- Load YouTube IFrame API -->
-    <script src="https://www.youtube.com/iframe_api"></script>
+    <!-- HTML5 Audio Player (Hidden) -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="(6) [Vietsub] _ . - XMASwu Ngô Ngao - _ .- XMASwu 吴骜 - YouTube.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
 
     <script>
         /*
@@ -696,69 +697,45 @@
         /*
          * INTERACTIVE FEATURES
          */
-        // 1. Music (YouTube API) - MUST be in global scope
-        var player;
+        // 1. Music (HTML5 Audio)
+        var bgMusic = document.getElementById('bgMusic');
         var musicBtn = document.getElementById('musicBtn');
         var playing = false;
-        var isMuted = true; // Start muted for autoplay
 
-        // This function creates an <iframe> (and YouTube player) after the API code downloads.
-        window.onYouTubeIframeAPIReady = function () {
-            player = new YT.Player('youtube-player', {
-                height: '0',
-                width: '0',
-                videoId: 'd1mueFHUlG4', // Beautiful In White
-                playerVars: {
-                    'autoplay': 1,
-                    'controls': 0,
-                    'showinfo': 0,
-                    'modestbranding': 1,
-                    'loop': 1,
-                    'playlist': 'd1mueFHUlG4', // Required for loop to work with single video
-                    'playsinline': 1,
-                    'mute': 1 // Must start muted for autoplay
-                },
-                events: {
-                    'onReady': onPlayerReady,
-                    'onStateChange': onPlayerStateChange
-                }
-            });
-        };
-
-        function onPlayerReady(event) {
-            // Player ready but don't play yet - wait for splash screen button
-            console.log('YouTube player ready - waiting for start button');
+        // Update button opacity based on play state
+        function updateMusicButton() {
+            if (musicBtn) {
+                musicBtn.style.opacity = playing ? '1' : '0.5';
+            }
         }
 
-        function onPlayerStateChange(event) {
-            // YT.PlayerState.PLAYING = 1
-            if (event.data === YT.PlayerState.PLAYING) {
+        // Listen for audio events
+        if (bgMusic) {
+            bgMusic.addEventListener('play', function () {
                 playing = true;
-                if (musicBtn) musicBtn.style.opacity = '1';
-            } else if (event.data === YT.PlayerState.PAUSED) {
+                updateMusicButton();
+                console.log('Music playing');
+            });
+
+            bgMusic.addEventListener('pause', function () {
                 playing = false;
-                if (musicBtn) musicBtn.style.opacity = '0.5';
-            }
+                updateMusicButton();
+                console.log('Music paused');
+            });
         }
 
         // Music Toggle Button logic
         if (musicBtn) {
             musicBtn.addEventListener('click', function (e) {
                 e.stopPropagation();
-                if (!player) return;
+                if (!bgMusic) return;
 
-                // ALWAYS unmute on button click
-                if (isMuted && player.unMute) {
-                    player.unMute();
-                    isMuted = false;
-                    console.log('Music unmuted via button');
-                }
-
-                // Then toggle play/pause
                 if (playing) {
-                    player.pauseVideo();
+                    bgMusic.pause();
                 } else {
-                    player.playVideo();
+                    bgMusic.play().catch(function (error) {
+                        console.log('Playback failed:', error);
+                    });
                 }
             });
         }
@@ -823,13 +800,15 @@
                 if (hasStarted) return;
                 hasStarted = true;
 
-                // Start music UNMUTED
-                if (player) {
-                    player.unMute();
-                    player.playVideo();
-                    isMuted = false;
-                    playing = true;
-                    console.log('Music started unmuted!');
+                // Start music
+                if (bgMusic) {
+                    bgMusic.play().then(function () {
+                        playing = true;
+                        updateMusicButton();
+                        console.log('Music started!');
+                    }).catch(function (error) {
+                        console.log('Autoplay failed:', error);
+                    });
                 }
 
                 // Show message screen immediately
@@ -846,17 +825,6 @@
                 }
             });
         }
-
-        // Backup: unmute on ANY click after splash is gone
-        function handleInteraction() {
-            if (hasStarted && player && isMuted && player.unMute) {
-                player.unMute();
-                isMuted = false;
-                console.log('Music unmuted via interaction');
-            }
-        }
-        window.addEventListener('click', handleInteraction);
-        window.addEventListener('touchstart', handleInteraction);
 
         (function () {
 

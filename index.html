@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>I Love You</title>
+    <style>
+        #pinkboard {
+            opacity: 0;
+            transition: opacity 2s ease-in;
+        }
+
+        #pinkboard.show {
+            opacity: 1;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: radial-gradient(circle, #2a0015 0%, #000000 70%);
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            /* Safe area for iPhone notch/island */
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+
+        /* Text overlay */
+        .love-text {
+            position: fixed;
+            left: 50%;
+            top: 18%;
+            transform: translateX(-50%);
+            z-index: 10;
+            pointer-events: none;
+            user-select: none;
+
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+            font-weight: 700;
+            font-size: clamp(28px, 4vw, 56px);
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+
+            color: #ff5fc7;
+            text-shadow:
+                0 0 10px rgba(255, 80, 190, 0.55),
+                0 0 22px rgba(255, 80, 190, 0.35),
+                0 0 40px rgba(255, 80, 190, 0.18);
+        }
+
+        /* Music control */
+        .music-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 20;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+
+        .music-control:active {
+            transform: scale(0.9);
+        }
+
+        .music-icon {
+            width: 20px;
+            height: 20px;
+            fill: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Floating messages */
+        .floating-message {
+            position: fixed;
+            bottom: 50px;
+            transform: translateX(-50%);
+            color: rgba(255, 100, 200, 0.9);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", serif;
+            font-weight: 600;
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px rgba(255, 50, 150, 0.6);
+            pointer-events: none;
+            opacity: 0;
+            /* Animation defined in JS to be random? No, CSS keyframes are better */
+            animation: floatUp 4s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, 0) scale(0.8);
+            }
+
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -20px) scale(1);
+            }
+
+            80% {
+                opacity: 0.8;
+                transform: translate(-50%, -60px) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -80px) scale(1.1);
+            }
+        }
+
+        /* Splash Screen */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #3a0025 0%, #000000 70%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 1;
+            transition: opacity 1s ease-out;
+        }
+
+        .splash-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-title {
+            font-size: 1.5rem;
+            color: #ff69b4;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            animation: pulse 2s infinite;
+            padding: 0 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .splash-title {
+                font-size: 3rem;
+                margin-bottom: 2rem;
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .start-button {
+            padding: 0.8rem 1.8rem;
+            font-size: 1rem;
+            background: linear-gradient(135deg, #ff69b4, #ff1493);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(255, 105, 180, 0.5);
+            transition: all 0.3s ease;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+        }
+
+        @media (min-width: 768px) {
+            .start-button {
+                padding: 1.5rem 3rem;
+                font-size: 1.5rem;
+            }
+        }
+
+        .start-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(255, 105, 180, 0.8);
+        }
+
+        .start-button:active {
+            transform: scale(0.95);
+        }
+
+        /* Message Sequence Screen */
+        .message-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #3a0025 0%, #000000 70%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9998;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-out;
+        }
+
+        .message-screen.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .message-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .message-text {
+            font-size: 1.3rem;
+            color: #ff69b4;
+            text-align: center;
+            width: 90%;
+            margin: 0 auto;
+            line-height: 1.8;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease-out;
+        }
+
+        @media (min-width: 768px) {
+            .message-text {
+                font-size: 1.8rem;
+                width: 70%;
+            }
+        }
+
+        .message-text.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .message-text.hide {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splashScreen">
+        <div class="splash-title">❤️ Beautiful In White ❤️</div>
+        <button class="start-button" id="startButton">Nhấn để bắt đầu</button>
+    </div>
+
+    <!-- Message Sequence Screen -->
+    <div class="message-screen" id="messageScreen">
+        <div class="message-text" id="messageText"></div>
+    </div>
+
+    <canvas id="pinkboard"></canvas>
+
+    <!-- Music Control -->
+    <div class="music-control" id="musicBtn">
+        <svg class="music-icon" viewBox="0 0 24 24">
+            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+        </svg>
+    </div>
+    <!-- Hidden YouTube Player Container -->
+    <div id="youtube-player" style="display: none;"></div>
+    <!-- Load YouTube IFrame API -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script>
+        /*
+         * SETTINGS (tuned: smaller heart + filled inside + farther burst on beat)
+         */
+        var settings = {
+            particles: {
+                length: 7200,      // particle pool size
+                duration: 2.8,     // seconds
+                velocity: 120,     // px/sec (base)
+                effect: -0.88,     // less damping => particles travel farther
+                size: 10           // dot size (smaller = more "particle" look)
+            },
+            heartbeat: {
+                period: 1.35,      // seconds per cycle
+                burst: 1.65,       // spawn multiplier on beat (a bit stronger)
+                velBoost: 0.85,    // stronger velocity boost on beat
+                glowBoost: 0.45    // brightness multiplier on beat
+            },
+            heart: {
+                targetWidthRatio: 0.44 // smaller than before (0.40–0.48)
+            },
+            heartFill: {
+                outlineRatio: 0.72, // % particles on outline
+                fillRatio: 0.28,    // % particles inside (kept for readability)
+                fillJitter: 0.85    // interior dispersion
+            }
+        };
+
+        /*
+         * requestAnimationFrame polyfill
+         */
+        (function () {
+            var b = 0, c = ["ms", "moz", "webkit", "o"];
+            for (var a = 0; a < c.length && !window.requestAnimationFrame; ++a) {
+                window.requestAnimationFrame = window[c[a] + "RequestAnimationFrame"];
+                window.cancelAnimationFrame =
+                    window[c[a] + "CancelAnimationFrame"] || window[c[a] + "CancelRequestAnimationFrame"];
+            }
+            if (!window.requestAnimationFrame) {
+                window.requestAnimationFrame = function (h) {
+                    var d = new Date().getTime();
+                    var f = Math.max(0, 16 - (d - b));
+                    var g = window.setTimeout(function () { h(d + f); }, f);
+                    b = d + f;
+                    return g;
+                };
+            }
+            if (!window.cancelAnimationFrame) {
+                window.cancelAnimationFrame = function (d) { clearTimeout(d); };
+            }
+        })();
+
+        /*
+         * Point
+         */
+        function Point(x, y) { this.x = x || 0; this.y = y || 0; }
+        Point.prototype.clone = function () { return new Point(this.x, this.y); };
+        Point.prototype.length = function (len) {
+            if (typeof len === "undefined") return Math.sqrt(this.x * this.x + this.y * this.y);
+            var l = Math.sqrt(this.x * this.x + this.y * this.y) || 1;
+            this.x = this.x / l * len;
+            this.y = this.y / l * len;
+            return this;
+        };
+
+        /*
+         * Heartbeat envelope: main beat + echo beat + small tail
+         */
+        function heartbeat(t) {
+            var p = settings.heartbeat.period;
+            var x = (t % p) / p; // 0..1
+            function pulse(center, width, height) {
+                var d = (x - center) / width;
+                return height * Math.exp(-d * d);
+            }
+            var main = pulse(0.12, 0.055, 1.0);
+            var echo = pulse(0.28, 0.09, 0.55);
+            var tail = pulse(0.55, 0.22, 0.18);
+            return main + echo + tail; // ~0..1.4
+        }
+
+        /*
+         * Particle
+         */
+        function Particle() {
+            this.position = new Point();
+            this.velocity = new Point();
+            this.acceleration = new Point();
+            this.age = 0;
+            this.phase = Math.random() * Math.PI * 2;
+        }
+
+        Particle.prototype.initialize = function (x, y, dx, dy) {
+            this.position.x = x; this.position.y = y;
+            this.velocity.x = dx; this.velocity.y = dy;
+            this.acceleration.x = dx * settings.particles.effect;
+            this.acceleration.y = dy * settings.particles.effect;
+            this.age = 0;
+            this.phase = Math.random() * Math.PI * 2;
+        };
+
+        Particle.prototype.update = function (dt) {
+            this.position.x += this.velocity.x * dt;
+            this.position.y += this.velocity.y * dt;
+            this.velocity.x += this.acceleration.x * dt;
+            this.velocity.y += this.acceleration.y * dt;
+            this.age += dt;
+        };
+
+        Particle.prototype.draw = function (ctx, dotImg, glowMul, t) {
+            var life = this.age / settings.particles.duration;
+            if (life >= 1) return;
+
+            // subtle twinkle
+            var tw = 0.85 + 0.15 * Math.sin(t * 7.0 + this.phase);
+
+            ctx.globalAlpha = (1 - life) * tw * glowMul;
+
+            var base = dotImg.width;
+            var size = base * (0.85 + 0.35 * (1 - life));
+            ctx.drawImage(dotImg, this.position.x - size / 2, this.position.y - size / 2, size, size);
+        };
+
+        /*
+         * Star Particle System
+         */
+        function Star() {
+            this.x = 0;
+            this.y = 0;
+            this.size = 0;
+            this.vx = 0;
+            this.vy = 0;
+            this.life = 0;
+            // this.maxLife not strictly needed if we just use sin(life)
+        }
+
+        Star.prototype.init = function (w, h) {
+            this.x = Math.random() * w;
+            this.y = Math.random() * h;
+            this.size = Math.random() * 2 + 1;
+            this.vx = (Math.random() - 0.5) * 10;
+            this.vy = (Math.random() - 0.5) * 10;
+            this.life = Math.random() * 100;
+        };
+
+        Star.prototype.update = function (dt, w, h) {
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            // wrap around
+            if (this.x < -10) this.x = w + 10;
+            if (this.x > w + 10) this.x = -10;
+            if (this.y < -10) this.y = h + 10;
+            if (this.y > h + 10) this.y = -10;
+
+            this.life += dt;
+        };
+
+        Star.prototype.draw = function (ctx) {
+            // simple twinkle
+            var opacity = 0.3 + 0.4 * Math.sin(this.life * 2);
+            ctx.fillStyle = "rgba(255, 255, 255, " + opacity + ")";
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        };
+
+        /*
+         * ParticlePool
+         */
+        function ParticlePool(length) {
+            this.particles = new Array(length);
+            for (var i = 0; i < length; i++) this.particles[i] = new Particle();
+            this.firstActive = 0;
+            this.firstFree = 0;
+            this.duration = settings.particles.duration;
+        }
+
+        ParticlePool.prototype.add = function (x, y, dx, dy) {
+            this.particles[this.firstFree].initialize(x, y, dx, dy);
+            this.firstFree++;
+            if (this.firstFree === this.particles.length) this.firstFree = 0;
+            if (this.firstActive === this.firstFree) this.firstActive++;
+            if (this.firstActive === this.particles.length) this.firstActive = 0;
+        };
+
+        ParticlePool.prototype.update = function (dt) {
+            var i;
+            if (this.firstActive < this.firstFree) {
+                for (i = this.firstActive; i < this.firstFree; i++) this.particles[i].update(dt);
+            } else if (this.firstFree < this.firstActive) {
+                for (i = this.firstActive; i < this.particles.length; i++) this.particles[i].update(dt);
+                for (i = 0; i < this.firstFree; i++) this.particles[i].update(dt);
+            }
+
+            while (this.particles[this.firstActive].age >= this.duration && this.firstActive !== this.firstFree) {
+                this.firstActive++;
+                if (this.firstActive === this.particles.length) this.firstActive = 0;
+            }
+        };
+
+        ParticlePool.prototype.draw = function (ctx, dotImg, glowMul, t) {
+            var i;
+            if (this.firstActive < this.firstFree) {
+                for (i = this.firstActive; i < this.firstFree; i++) this.particles[i].draw(ctx, dotImg, glowMul, t);
+            } else if (this.firstFree < this.firstActive) {
+                for (i = this.firstActive; i < this.particles.length; i++) this.particles[i].draw(ctx, dotImg, glowMul, t);
+                for (i = 0; i < this.firstFree; i++) this.particles[i].draw(ctx, dotImg, glowMul, t);
+            }
+        };
+
+        /*
+         * MAIN
+         */
+        (function (canvas) {
+            var ctx = canvas.getContext("2d", { alpha: true });
+            // Try enabling P3 if supported (mostly Apple devices)
+            try {
+                var ctxP3 = canvas.getContext("2d", { alpha: true, colorSpace: "display-p3" });
+                if (ctxP3) ctx = ctxP3;
+            } catch (e) { }
+
+            // create particle dot image (small core + light halo)
+            var dotImg = (function () {
+                var c = document.createElement("canvas");
+                var size = settings.particles.size;
+                c.width = size;
+                c.height = size;
+                var g = c.getContext("2d");
+                var cx = size / 2, cy = size / 2;
+
+                // halo
+                var grad = g.createRadialGradient(cx, cy, 0, cx, cy, size / 2);
+                grad.addColorStop(0.0, "rgba(255, 90, 190, 0.95)");
+                grad.addColorStop(0.5, "rgba(255, 90, 190, 0.35)");
+                grad.addColorStop(1.0, "rgba(255, 90, 190, 0.00)");
+                g.fillStyle = grad;
+                g.beginPath(); g.arc(cx, cy, size / 2, 0, Math.PI * 2); g.fill();
+
+                // core
+                g.fillStyle = "rgba(255, 70, 170, 0.90)";
+                g.beginPath(); g.arc(cx, cy, Math.max(1, size * 0.12), 0, Math.PI * 2); g.fill();
+
+                var img = new Image();
+                img.src = c.toDataURL();
+                return img;
+            })();
+
+            var pool = new ParticlePool(settings.particles.length);
+
+            // star pool
+
+            var time = 0;
+
+            // parametric heart point (classic)
+            function heartPoint(t) {
+                return new Point(
+                    16 * Math.pow(Math.sin(t), 3),
+                    13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)
+                );
+            }
+
+            // scale to fit screen by width ratio
+            function computeHeartScale(w) {
+                // x range about [-16..16] => width ~ 32
+                return (settings.heart.targetWidthRatio * w) / 32;
+            }
+
+            function resize() {
+                var dpr = window.devicePixelRatio || 1;
+                canvas.width = Math.floor(canvas.clientWidth * dpr);
+                canvas.height = Math.floor(canvas.clientHeight * dpr);
+            }
+            window.addEventListener("resize", resize);
+            resize();
+
+            // star pool (initialize after resize)
+            var stars = [];
+            for (var k = 0; k < 400; k++) {
+                var s = new Star();
+                s.init(canvas.width, canvas.height);
+                stars.push(s);
+            }
+
+            // Build a Path2D for inside-test (fill particles)
+            function buildHeartPath(scale) {
+                var path = new Path2D();
+                var step = 0.02;
+                var t = -Math.PI;
+                var p0 = heartPoint(t);
+                // invert y for canvas coordinate here
+                path.moveTo(p0.x * scale, -p0.y * scale);
+                while (t < Math.PI) {
+                    t += step;
+                    var p = heartPoint(t);
+                    path.lineTo(p.x * scale, -p.y * scale);
+                }
+                path.closePath();
+                return path;
+            }
+
+            // Random point inside heart via rejection sampling + isPointInPath
+            function randomPointInHeart(path, scale) {
+                for (var tries = 0; tries < 30; tries++) {
+                    var x = (Math.random() * 32 - 16) * scale;
+                    var y = (Math.random() * 30 - 17) * scale; // y range approx [-17..13]
+                    if (ctx.isPointInPath(path, x, y)) return { x: x, y: y };
+                }
+                return { x: 0, y: 0 };
+            }
+
+            function render() {
+                requestAnimationFrame(render);
+
+                var now = Date.now() / 1000;
+                var dt = now - (time || now);
+                time = now;
+
+                // clear each frame
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // draw stars first (background)
+                for (var k = 0; k < stars.length; k++) {
+                    stars[k].update(dt, canvas.width, canvas.height);
+                    stars[k].draw(ctx);
+                }
+
+                // additive glow
+                ctx.globalCompositeOperation = "lighter";
+
+                var beat = heartbeat(time);     // ~0..1.4
+                var b = Math.min(1, beat);      // clamp 0..1
+
+                var burstMul = 1 + settings.heartbeat.burst * b;
+                var velMul = 1 + settings.heartbeat.velBoost * b;
+                var glowMul = 1 + settings.heartbeat.glowBoost * b;
+
+                var baseRate = settings.particles.length / settings.particles.duration;
+                var amount = baseRate * burstMul * dt;
+
+                var s = computeHeartScale(canvas.width);
+
+                // Build path for inside sampling
+                var heartPath = buildHeartPath(s);
+
+                var outlineRatio = settings.heartFill.outlineRatio;
+                var fillJitter = settings.heartFill.fillJitter;
+
+                for (var i = 0; i < amount; i++) {
+                    var useOutline = Math.random() < outlineRatio;
+
+                    var x, y;
+
+                    if (useOutline) {
+                        // OUTLINE: on curve
+                        var tt = Math.PI - 2 * Math.PI * Math.random();
+                        var p = heartPoint(tt);
+                        x = p.x * s;
+                        y = -p.y * s; // invert y to canvas coord
+
+                        // thickness jitter (stronger on beat)
+                        var jitter = (0.55 + 1.9 * b) * (Math.random() - 0.5);
+                        x += jitter;
+                        y += jitter;
+                    } else {
+                        // FILL: inside heart
+                        var rp = randomPointInHeart(heartPath, s);
+                        x = rp.x + (Math.random() - 0.5) * fillJitter * s * 0.06;
+                        y = rp.y + (Math.random() - 0.5) * fillJitter * s * 0.06;
+                    }
+
+                    // direction outward from center (canvas coord) + extra kick on beat (farther burst)
+                    var speed = settings.particles.velocity * velMul;
+                    var kick = (0.9 + 1.6 * b) * settings.particles.velocity * 0.35; // increase to 0.45 for even farther
+                    var dir = new Point(x, y).clone().length(speed + kick);
+
+                    pool.add(
+                        canvas.width / 2 + x,
+                        canvas.height / 2 + y,
+                        dir.x,
+                        dir.y
+                    );
+                }
+
+                pool.update(dt);
+                pool.draw(ctx, dotImg, glowMul, time);
+
+                ctx.globalCompositeOperation = "source-over";
+                ctx.globalAlpha = 1;
+            }
+
+            render();
+        })(document.getElementById("pinkboard"));
+
+        /*
+         * INTERACTIVE FEATURES
+         */
+        // 1. Music (YouTube API) - MUST be in global scope
+        var player;
+        var musicBtn = document.getElementById('musicBtn');
+        var playing = false;
+        var isMuted = true; // Start muted for autoplay
+
+        // This function creates an <iframe> (and YouTube player) after the API code downloads.
+        window.onYouTubeIframeAPIReady = function () {
+            player = new YT.Player('youtube-player', {
+                height: '0',
+                width: '0',
+                videoId: 'd1mueFHUlG4', // Beautiful In White
+                playerVars: {
+                    'autoplay': 1,
+                    'controls': 0,
+                    'showinfo': 0,
+                    'modestbranding': 1,
+                    'loop': 1,
+                    'playlist': 'd1mueFHUlG4', // Required for loop to work with single video
+                    'playsinline': 1,
+                    'mute': 1 // Must start muted for autoplay
+                },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        };
+
+        function onPlayerReady(event) {
+            // Player ready but don't play yet - wait for splash screen button
+            console.log('YouTube player ready - waiting for start button');
+        }
+
+        function onPlayerStateChange(event) {
+            // YT.PlayerState.PLAYING = 1
+            if (event.data === YT.PlayerState.PLAYING) {
+                playing = true;
+                if (musicBtn) musicBtn.style.opacity = '1';
+            } else if (event.data === YT.PlayerState.PAUSED) {
+                playing = false;
+                if (musicBtn) musicBtn.style.opacity = '0.5';
+            }
+        }
+
+        // Music Toggle Button logic
+        if (musicBtn) {
+            musicBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (!player) return;
+
+                // ALWAYS unmute on button click
+                if (isMuted && player.unMute) {
+                    player.unMute();
+                    isMuted = false;
+                    console.log('Music unmuted via button');
+                }
+
+                // Then toggle play/pause
+                if (playing) {
+                    player.pauseVideo();
+                } else {
+                    player.playVideo();
+                }
+            });
+        }
+
+        // Splash Screen Logic
+        var splashScreen = document.getElementById('splashScreen');
+        var startButton = document.getElementById('startButton');
+        var messageScreen = document.getElementById('messageScreen');
+        var messageText = document.getElementById('messageText');
+        var hasStarted = false;
+
+        // Romantic messages to display
+        var messages = [
+            "14/2 em có biết là ngày gì không?",
+            "Chắc em cũng đoán được nó là ngày lễ tình nhân rồi chứ gì?",
+            "Nhưng nó mới chỉ đúng một nửa thôi.",
+            "Đối với chúng mình thì nó còn là một ngày đặc biệt hơn nữa đấy.",
+            "Em đã đoán được ra chưa?",
+            "Chắc em không nhớ đâu 14/2 là tròn một tháng em làm người yêu của anh đấyyy."
+        ];
+
+        function showMessages() {
+            var currentIndex = 0;
+            var messageDuration = 4000; // 5 seconds per message
+
+            function displayMessage(index) {
+                if (index >= messages.length) {
+                    // All messages shown, hide message screen and show main animation immediately
+                    messageText.classList.remove('show');
+                    messageText.classList.add('hide');
+                    setTimeout(function () {
+                        messageScreen.classList.remove('active');
+                        messageScreen.classList.add('hidden');
+                        // Show canvas/animation
+                        var canvas = document.getElementById('pinkboard');
+                        if (canvas) canvas.classList.add('show');
+                    }, 800); // Only wait for fade out animation
+                    return;
+                }
+
+                // Show current message
+                messageText.textContent = messages[index];
+                messageText.classList.remove('hide');
+                messageText.classList.add('show');
+
+                // After duration, hide and show next
+                setTimeout(function () {
+                    messageText.classList.remove('show');
+                    messageText.classList.add('hide');
+                    setTimeout(function () {
+                        displayMessage(index + 1);
+                    }, 800); // Wait for fade out
+                }, messageDuration);
+            }
+
+            displayMessage(0);
+        }
+
+        if (startButton) {
+            startButton.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (hasStarted) return;
+                hasStarted = true;
+
+                // Start music UNMUTED
+                if (player) {
+                    player.unMute();
+                    player.playVideo();
+                    isMuted = false;
+                    playing = true;
+                    console.log('Music started unmuted!');
+                }
+
+                // Show message screen immediately
+                messageScreen.classList.add('active');
+                // Start showing messages
+                showMessages();
+
+                // Hide splash screen in parallel
+                if (splashScreen) {
+                    splashScreen.classList.add('hidden');
+                    setTimeout(function () {
+                        splashScreen.style.display = 'none';
+                    }, 1000);
+                }
+            });
+        }
+
+        // Backup: unmute on ANY click after splash is gone
+        function handleInteraction() {
+            if (hasStarted && player && isMuted && player.unMute) {
+                player.unMute();
+                isMuted = false;
+                console.log('Music unmuted via interaction');
+            }
+        }
+        window.addEventListener('click', handleInteraction);
+        window.addEventListener('touchstart', handleInteraction);
+
+        (function () {
+
+            // 2. Floating Messages
+            var messages = ["My baby", "My treasure", "I love you forever"];
+            function spawnMessage() {
+                var msg = document.createElement('div');
+                msg.className = 'floating-message';
+                msg.textContent = messages[Math.floor(Math.random() * messages.length)];
+
+                // Random position logic: left 5% to 95%
+                var left = 5 + Math.random() * 90;
+                // Random bottom: 5% to 95%
+                var bottom = 5 + Math.random() * 90;
+
+                msg.style.left = left + '%';
+                msg.style.bottom = bottom + '%';
+
+                document.body.appendChild(msg);
+
+                // Cleanup
+                // Random duration: 5s to 9s (longer life = more simultaneous messages)
+                var duration = 5 + Math.random() * 4;
+                msg.style.animationDuration = duration + 's';
+
+                // Cleanup after animation ends
+                setTimeout(function () {
+                    msg.remove();
+                }, duration * 1000);
+            }
+            // Spawn immediately then every 0.5s (very fast spawn)
+            setTimeout(spawnMessage, 200);
+            setInterval(spawnMessage, 500);
+
+            // 3. Parallax / Gyroscope (Basic)
+            document.addEventListener('mousemove', function (e) {
+                // Optional
+            });
+
+            window.addEventListener('deviceorientation', function (e) {
+                // Optional
+            });
+
+            // 4. Touch Burst
+            function createBurst(x, y) {
+                var el = document.createElement('div');
+                el.style.position = 'fixed';
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.width = '10px';
+                el.style.height = '10px';
+                el.style.backgroundColor = '#ff5fc7';
+                el.style.borderRadius = '50%';
+                el.style.pointerEvents = 'none';
+                el.style.zIndex = '100';
+                el.style.transform = 'translate(-50%, -50%) scale(1)';
+                el.style.transition = 'transform 0.5s ease-out, opacity 0.5s ease-out';
+                el.style.boxShadow = '0 0 10px #ff5fc7, 0 0 20px #ff5fc7';
+                document.body.appendChild(el);
+
+                requestAnimationFrame(function () {
+                    el.style.transform = 'translate(-50%, -50%) scale(4)';
+                    el.style.opacity = '0';
+                });
+
+                setTimeout(function () { el.remove(); }, 500);
+            }
+
+            window.addEventListener('click', function (e) {
+                createBurst(e.clientX, e.clientY);
+            });
+            window.addEventListener('touchstart', function (e) {
+                for (var i = 0; i < e.touches.length; i++) {
+                    createBurst(e.touches[i].clientX, e.touches[i].clientY);
+                }
+            });
+
+        })();
+    </script>
+</body>
+
+</html>
